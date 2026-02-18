@@ -121,7 +121,6 @@
 
     # === Yarn ===
     - name: Install Yarn globally via npm
-      npm:
-        name: yarn
-        global: yes
-        state: present
+      command: npm install -g yarn
+      args:
+        creates: /usr/local/bin/yarn
