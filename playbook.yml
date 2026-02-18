@@ -1,0 +1,127 @@
+---
+- name: Configure Raspberry Pi
+  hosts: localhost
+  connection: local
+  become: yes
+
+  vars:
+    user: "{{ lookup('env', 'SUDO_USER') | default(lookup('env', 'USER'), true) }}"
+    home: "/home/{{ user }}"
+
+  tasks:
+    - name: Verify running on ARM64 architecture
+      assert:
+        that:
+          - ansible_architecture == "aarch64"
+        fail_msg: "This playbook is designed for Raspberry Pi 4/5 (aarch64). Detected: {{ ansible_architecture }}"
+
+    - name: Update apt cache
+      apt:
+        update_cache: yes
+        cache_valid_time: 3600
+
+    - name: Install essential packages
+      apt:
+        name:
+          - git
+          - vim
+          - npm
+          - zsh
+          - curl
+          - tmux
+          - screen
+          - screenfetch
+          - docker.io
+          - docker-compose
+          - terminator
+          - python3-pip
+          - python3-venv
+        state: present
+
+    - name: Add user to docker group
+      user:
+        name: "{{ user }}"
+        groups: docker
+        append: yes
+
+    - name: Add user to sudoers
+      copy:
+        dest: "/etc/sudoers.d/{{ user }}"
+        content: "{{ user }}   ALL=(ALL:ALL) ALL"
+        mode: '0440'
+        validate: 'visudo -cf %s'
+
+    # === Shell Configuration ===
+    - name: Clone oh-my-zsh
+      git:
+        repo: https://github.com/ohmyzsh/ohmyzsh.git
+        dest: "{{ home }}/.oh-my-zsh"
+        depth: 1
+      become_user: "{{ user }}"
+
+    - name: Clone zsh-autosuggestions plugin
+      git:
+        repo: https://github.com/zsh-users/zsh-autosuggestions.git
+        dest: "{{ home }}/.oh-my-zsh/custom/plugins/zsh-autosuggestions"
+        depth: 1
+      become_user: "{{ user }}"
+
+    - name: Clone k plugin
+      git:
+        repo: https://github.com/supercrabtree/k.git
+        dest: "{{ home }}/.oh-my-zsh/custom/plugins/k"
+        depth: 1
+      become_user: "{{ user }}"
+
+    - name: Copy zshrc template
+      copy:
+        src: "{{ home }}/.oh-my-zsh/templates/zshrc.zsh-template"
+        dest: "{{ home }}/.zshrc"
+        owner: "{{ user }}"
+        group: "{{ user }}"
+        force: no
+        remote_src: yes
+
+    - name: Configure zsh plugins
+      lineinfile:
+        path: "{{ home }}/.zshrc"
+        regexp: '^plugins=\('
+        line: 'plugins=(git k z zsh-autosuggestions)'
+
+    - name: Set zsh as default shell
+      user:
+        name: "{{ user }}"
+        shell: /usr/bin/zsh
+
+    # === Chromium Browser ===
+    - name: Install Chromium
+      apt:
+        name: chromium
+        state: present
+
+    # === Tmux Configuration ===
+    - name: Configure tmux with mouse support
+      copy:
+        dest: "{{ home }}/.tmux.conf"
+        owner: "{{ user }}"
+        group: "{{ user }}"
+        mode: '0644'
+        content: |
+          set -g mouse on
+
+    # === Flutter Linux Toolchain ===
+    - name: Install Flutter Linux desktop development dependencies
+      apt:
+        name:
+          - clang
+          - cmake
+          - ninja-build
+          - pkg-config
+        state: present
+
+    # === Yarn ===
+    - name: Install Yarn globally via npm
+      npm:
+        name: yarn
+        global: yes
+        state: present
