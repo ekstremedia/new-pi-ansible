@@ -31,18 +31,18 @@
           - tmux
           - screen
           - screenfetch
-          - docker.io
-          - docker-compose
-          - terminator
+#          - docker.io
+#          - docker-compose
+#          - terminator
           - python3-pip
           - python3-venv
         state: present
 
-    - name: Add user to docker group
-      user:
-        name: "{{ user }}"
-        groups: docker
-        append: yes
+#    - name: Add user to docker group
+#      user:
+#        name: "{{ user }}"
+#        groups: docker
+#        append: yes
 
     - name: Add user to sudoers
       copy:
@@ -88,16 +88,22 @@
         regexp: '^plugins=\('
         line: 'plugins=(git k z zsh-autosuggestions)'
 
+    - name: Add ~/.local/bin to PATH in zshrc (for claude)
+      lineinfile:
+        path: "{{ home }}/.zshrc"
+        line: 'export PATH="$HOME/.local/bin:$PATH"'
+        insertbefore: BOF
+
     - name: Set zsh as default shell
       user:
         name: "{{ user }}"
         shell: /usr/bin/zsh
 
     # === Chromium Browser ===
-    - name: Install Chromium
-      apt:
-        name: chromium
-        state: present
+#    - name: Install Chromium
+#      apt:
+#        name: chromium
+#        state: present
 
     # === Tmux Configuration ===
     - name: Configure tmux with mouse support
@@ -110,14 +116,14 @@
           set -g mouse on
 
     # === Flutter Linux Toolchain ===
-    - name: Install Flutter Linux desktop development dependencies
-      apt:
-        name:
-          - clang
-          - cmake
-          - ninja-build
-          - pkg-config
-        state: present
+#    - name: Install Flutter Linux desktop development dependencies
+#      apt:
+#        name:
+#          - clang
+#          - cmake
+#          - ninja-build
+#          - pkg-config
+#        state: present
 
     # === Yarn ===
     - name: Install Yarn globally via npm
